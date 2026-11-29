@@ -32,57 +32,9 @@ app.include_router(settings_router.router)
 
 @app.on_event("startup")
 async def startup_event():
-    logger.info("ForgeX API starting up...")
     init_db()
-    await seed_demo_users()
     logger.info("ForgeX API ready!")
 
-async def seed_demo_users():
-    """Seed demo accounts into the database."""
-    from .database import SessionLocal
-    from .models.user import User
-    from .models.github import UserSettings
-    from .auth import get_password_hash
-    
-    db = SessionLocal()
-    try:
-        demo_users = [
-            {
-                "full_name": "Alex Morgan",
-                "email": "alex@forgex.demo",
-                "password": "ForgeX@123",
-                "is_demo": True
-            },
-            {
-                "full_name": "Sarah Chen",
-                "email": "sarah@forgex.demo",
-                "password": "ForgeX@123",
-                "is_demo": True
-            }
-        ]
-        
-        for demo in demo_users:
-            existing = db.query(User).filter(User.email == demo["email"]).first()
-            if not existing:
-                user = User(
-                    full_name=demo["full_name"],
-                    email=demo["email"],
-                    hashed_password=get_password_hash(demo["password"]),
-                    is_demo=True,
-                    is_active=True
-                )
-                db.add(user)
-                db.commit()
-                db.refresh(user)
-                
-                user_settings = UserSettings(user_id=user.id, theme="dark")
-                db.add(user_settings)
-                db.commit()
-                logger.info(f"Demo user seeded: {demo['email']}")
-            else:
-                logger.info(f"Demo user already exists: {demo['email']}")
-    finally:
-        db.close()
 
 @app.get("/")
 def root():

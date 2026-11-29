@@ -16,10 +16,6 @@ interface Particle {
   opacity: number;
 }
 
-const DEMO_USERS = [
-  { name: 'Alex Morgan', email: 'alex@forgex.demo', password: 'ForgeX@123', avatar: 'AM' },
-  { name: 'Sarah Chen', email: 'sarah@forgex.demo', password: 'ForgeX@123', avatar: 'SC' },
-];
 
 function AnimatedBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -152,27 +148,7 @@ export default function LoginPage() {
     }
   };
 
-  const fillDemo = (demo: typeof DEMO_USERS[0]) => {
-    setLoginForm({ email: demo.email, password: demo.password });
-    setTab('login');
-    setError('');
-  };
 
-  const handleDemoLogin = async (demo: typeof DEMO_USERS[0]) => {
-    setError('');
-    setLoading(true);
-    try {
-      const { data } = await api.post('/api/auth/login', { email: demo.email, password: demo.password });
-      await login(data.access_token);
-      toast.success(`Welcome, ${demo.name}!`);
-      navigate('/dashboard');
-    } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail || 'Demo login failed';
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <div className="min-h-screen flex">
@@ -460,36 +436,6 @@ export default function LoginPage() {
               )}
             </AnimatePresence>
 
-            {/* Demo accounts */}
-            <div className="mt-6">
-              <div className="flex items-center gap-3 mb-3">
-                <div className="flex-1 h-px bg-[#1e2535]" />
-                <span className="text-xs text-slate-500 font-medium">Try Demo Accounts</span>
-                <div className="flex-1 h-px bg-[#1e2535]" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {DEMO_USERS.map(demo => (
-                  <motion.button
-                    key={demo.email}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => handleDemoLogin(demo)}
-                    disabled={loading}
-                    className="flex items-center gap-2.5 p-3 bg-[#0d0f14] border border-[#1e2535] hover:border-violet-500/50 rounded-xl transition-all group"
-                  >
-                    <div className="w-8 h-8 bg-gradient-to-br from-violet-500 to-blue-500 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                      {demo.avatar}
-                    </div>
-                    <div className="text-left">
-                      <div className="text-white text-xs font-medium">{demo.name}</div>
-                      <div className="text-slate-500 text-xs">Continue →</div>
-                    </div>
-                  </motion.button>
-                ))}
-              </div>
-            </div>
-          </motion.div>
-
           {/* Forgot password configuration modal */}
           <AnimatePresence>
             {showForgotModal && (
@@ -524,7 +470,8 @@ export default function LoginPage() {
                 </motion.div>
               </motion.div>
             )}
-          </AnimatePresence>
+                    </AnimatePresence>
+          </motion.div>
         </div>
       </div>
     </div>

@@ -36,17 +36,13 @@ def test_health_and_root(client):
     assert r_health.json()["status"] == "healthy"
 
 
-def test_demo_users_seeded_and_login(client):
+def test_demo_users_not_seeded(client):
     for email in ["alex@forgex.demo", "sarah@forgex.demo"]:
-        res = client.post("/api/auth/login", json={"email": email, "password": "ForgeX@123"})
-        assert res.status_code == 200, f"Demo login failed for {email}: {res.text}"
-        token = res.json()["access_token"]
-        me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
-        assert me.status_code == 200
-        assert me.json()["email"] == email
-        assert me.json()["is_demo"] is True
-        assert "hashed_password" not in me.json()
-
+        res = client.post(
+            "/api/auth/login",
+            json={"email": email, "password": "ForgeX@123"}
+        )
+        assert res.status_code == 401
 
 def test_register_login_and_validation(client):
     # Password mismatch
@@ -86,41 +82,86 @@ def test_register_login_and_validation(client):
 
 
 def test_user_isolation_and_settings(client):
-    # Login as Alex and update theme
-    alex_tok = client.post("/api/auth/login", json={"email": "alex@forgex.demo", "password": "ForgeX@123"}).json()["access_token"]
-    sarah_tok = client.post("/api/auth/login", json={"email": "sarah@forgex.demo", "password": "ForgeX@123"}).json()["access_token"]
+    users = [
+        ("Alex Test", "alex.test@example.com"),
+        ("Sarah Test", "sarah.test@example.com")
+    ]
 
-    r_put = client.put("/api/settings", json={"theme": "light"}, headers={"Authorization": f"Bearer {alex_tok}"})
+    tokens = []
+
+    for name, email in users:
+        response = client.post("/api/auth/register", json={
+            "full_name": name,
+            "email": email,
+            "password": "Password123",
+            "confirm_password": "Password123"
+        })
+        assert response.status_code == 201
+
+        login = client.post("/api/auth/login", json={
+            "email": email,
+            "password": "Password123"
+        })
+        assert login.status_code == 200
+        tokens.append(login.json()["access_token"])
+
+    alex_headers = {"Authorization": f"Bearer {tokens[0]}"}
+    sarah_headers = {"Authorization": f"Bearer {tokens[1]}"}
+
+    r_put = client.put(
+        "/api/settings",
+        json={"theme": "light"},
+        headers=alex_headers
+    )
     assert r_put.status_code == 200
     assert r_put.json()["theme"] == "light"
 
-    # Sarah's theme must remain dark
-    r_sarah = client.get("/api/settings", headers={"Authorization": f"Bearer {sarah_tok}"})
+    r_sarah = client.get("/api/settings", headers=sarah_headers)
     assert r_sarah.status_code == 200
     assert r_sarah.json()["theme"] == "dark"
 
-    # Invalid theme rejected
-    r_invalid = client.put("/api/settings", json={"theme": "neon"}, headers={"Authorization": f"Bearer {alex_tok}"})
+    r_invalid = client.put(
+        "/api/settings",
+        json={"theme": "neon"},
+        headers=alex_headers
+    )
     assert r_invalid.status_code == 400
 
-
 def test_input_validation_errors(client):
-    tok = client.post("/api/auth/login", json={"email": "alex@forgex.demo", "password": "ForgeX@123"}).json()["access_token"]
+    registration = client.post("/api/auth/register", json={
+        "full_name": "Validation Tester",
+        "email": "validation@example.com",
+        "password": "Password123",
+        "confirm_password": "Password123"
+    })
+    assert registration.status_code == 201
+
+    login = client.post("/api/auth/login", json={
+        "email": "validation@example.com",
+        "password": "Password123"
+    })
+    assert login.status_code == 200
+
+    tok = login.json()["access_token"]
     headers = {"Authorization": f"Bearer {tok}"}
 
     # Empty code review
     assert client.post("/api/agent/review", json={"code": "   ", "language": "python"}, headers=headers).status_code == 422
+
     # Short code review
     assert client.post("/api/agent/review", json={"code": "x=1", "language": "python"}, headers=headers).status_code == 422
+
     # Empty build logs
     assert client.post("/api/agent/diagnose", json={"build_logs": ""}, headers=headers).status_code == 422
+
     # Too short build logs
     assert client.post("/api/agent/diagnose", json={"build_logs": "err"}, headers=headers).status_code == 400
+
     # Empty incident
     assert client.post("/api/agent/analyze-incident", json={"incident_text": "   "}, headers=headers).status_code == 422
+
     # GitHub repos without token
     assert client.get("/api/github/repositories", headers=headers).status_code == 400
-
 
 def test_restricted_test_runner_safety():
     runner = TestExecutionService()
