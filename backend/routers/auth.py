@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+﻿from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 import secrets
@@ -88,6 +88,58 @@ def seed_judge_demo_data(db: Session, user: User):
     ).first()
 
     if existing:
+        python_review = db.query(CodeReview).filter(
+            CodeReview.user_id == user.id,
+            CodeReview.repository_name == "forgex-demo/sample-api"
+        ).first()
+
+        typescript_review = db.query(CodeReview).filter(
+            CodeReview.user_id == user.id,
+            CodeReview.repository_name == "forgex-demo/sample-frontend"
+        ).first()
+
+        if python_review:
+            python_review.issues = [
+                {
+                    "id": 1,
+                    "severity": "high",
+                    "category": "Security",
+                    "title": "Missing password verification",
+                    "explanation": "The login function does not verify whether the supplied password matches the stored password. This could allow unauthorized users to access accounts.",
+                    "suggestion": "Use bcrypt or Argon2 to verify the submitted password against the stored password hash.",
+                    "code_snippet": "def login(username, password):\n    return True",
+                    "corrected_code": "def login(username, password, stored_hash):\n    return verify_password(password, stored_hash)",
+                    "line_reference": "Line 1"
+                },
+                {
+                    "id": 2,
+                    "severity": "medium",
+                    "category": "Validation",
+                    "title": "Missing input validation",
+                    "explanation": "The function does not check whether the username and password are empty or contain invalid values before processing the login request.",
+                    "suggestion": "Validate both fields, enforce reasonable length limits, and reject invalid input before authentication.",
+                    "code_snippet": "def login(username, password):",
+                    "corrected_code": "def login(username, password):\n    if not username or not password:\n        raise ValueError('Username and password are required')",
+                    "line_reference": "Line 1"
+                }
+            ]
+
+        if typescript_review:
+            typescript_review.issues = [
+                {
+                    "id": 3,
+                    "severity": "low",
+                    "category": "Error Handling",
+                    "title": "Missing error handling",
+                    "explanation": "The fetch request does not check whether the server returned an unsuccessful HTTP response. The application may continue as though the request succeeded.",
+                    "suggestion": "Check response.ok and handle unsuccessful responses with an appropriate error message or exception.",
+                    "code_snippet": "async function fetchData() {\n    return fetch('/api/data');\n}",
+                    "corrected_code": "async function fetchData() {\n    const response = await fetch('/api/data');\n    if (!response.ok) {\n        throw new Error(`Request failed: ${response.status}`);\n    }\n    return response.json();\n}",
+                    "line_reference": "Line 1"
+                }
+            ]
+
+        db.commit()
         return
 
     now = datetime.utcnow()
@@ -151,17 +203,29 @@ def seed_judge_demo_data(db: Session, user: User):
             summary="[DEMO] Authentication review identified security improvements.",
             overall_score=72,
             issues=[
-                {
-                    "severity": "high",
-                    "title": "Missing password verification",
-                    "description": "Password verification must be performed securely."
-                },
-                {
-                    "severity": "medium",
-                    "title": "Missing input validation",
-                    "description": "Validate user input before processing."
-                }
-            ]
+    {
+        "id": 1,
+        "severity": "high",
+        "category": "Security",
+        "title": "Missing password verification",
+        "explanation": "The login function accepts the username and password but does not verify whether the supplied password matches the stored password. This could allow unauthorized users to access accounts.",
+        "suggestion": "Use a secure password-hashing library such as bcrypt or Argon2 to verify the submitted password against the stored password hash.",
+        "code_snippet": "def login(username, password):\n    return True",
+        "corrected_code": "def login(username, password, stored_hash):\n    return verify_password(password, stored_hash)",
+        "line_reference": "Line 1"
+    },
+    {
+        "id": 2,
+        "severity": "medium",
+        "category": "Validation",
+        "title": "Missing input validation",
+        "explanation": "The function does not check whether the username and password are empty or contain invalid values before processing the login request.",
+        "suggestion": "Validate that both fields are present, enforce reasonable length limits, and reject invalid input before authentication.",
+        "code_snippet": "def login(username, password):",
+        "corrected_code": "def login(username, password):\n    if not username or not password:\n        raise ValueError('Username and password are required')",
+        "line_reference": "Line 1"
+    }
+]
         ),
         CodeReview(
             user_id=user.id,
@@ -172,12 +236,18 @@ def seed_judge_demo_data(db: Session, user: User):
             summary="[DEMO] API review recommends improved error handling.",
             overall_score=85,
             issues=[
-                {
-                    "severity": "low",
-                    "title": "Missing error handling",
-                    "description": "Handle failed API requests gracefully."
-                }
-            ]
+    {
+        "id": 3,
+        "severity": "low",
+        "category": "Error Handling",
+        "title": "Missing error handling",
+        "explanation": "The fetch request does not check whether the server returned an unsuccessful HTTP response. If the API returns an error such as 404 or 500, the application may continue as though the request succeeded.",
+        "suggestion": "Check the response.ok property and handle unsuccessful responses with an appropriate error message or exception.",
+        "code_snippet": "async function fetchData() {\n    return fetch('/api/data');\n}",
+        "corrected_code": "async function fetchData() {\n    const response = await fetch('/api/data');\n    if (!response.ok) {\n        throw new Error(`Request failed: ${response.status}`);\n    }\n    return response.json();\n}",
+        "line_reference": "Line 1"
+    }
+]
         ),
         PullRequestAnalysis(
             user_id=user.id,
