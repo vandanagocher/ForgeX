@@ -148,7 +148,23 @@ export default function LoginPage() {
     }
   };
 
+  const handleDemoLogin = async () => {
+    setError('');
+    setLoading(true);
 
+    try {
+      const { data } = await api.post('/api/auth/demo-login');
+      await login(data.access_token);
+      toast.success('Welcome to ForgeX Demo!');
+      navigate('/dashboard');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { detail?: string } } })
+        ?.response?.data?.detail || 'Demo login failed';
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex">
@@ -245,6 +261,41 @@ export default function LoginPage() {
             transition={{ duration: 0.5 }}
             className="bg-[#131720] lg:bg-white dark:bg-[#131720] border border-[#1e2535] lg:border-slate-200 dark:border-[#1e2535] rounded-2xl p-8"
           >
+            {/* Judge Demo Login */}
+{tab === 'login' && (
+  <div className="mb-6 p-4 rounded-xl border border-violet-500/30 bg-violet-500/5">
+    <div className="flex items-center gap-2 mb-2">
+      <span className="text-lg">🚀</span>
+      <h3 className="text-white font-semibold text-sm">
+        Try ForgeX Demo
+      </h3>
+    </div>
+
+    <p className="text-slate-400 text-xs mb-3">
+      Explore ForgeX using our dedicated judge account.
+    </p>
+
+    <div className="flex items-center justify-between mb-3">
+      <div>
+        <p className="text-white text-sm font-medium">Judge Account</p>
+        <p className="text-slate-400 text-xs">judge@forgex.demo</p>
+      </div>
+      <span className="text-xs text-violet-400 bg-violet-500/10 px-2 py-1 rounded-md">
+        Demo
+      </span>
+    </div>
+
+    <button
+      type="button"
+      onClick={handleDemoLogin}
+      disabled={loading}
+      className="w-full btn-primary py-2.5 text-sm flex items-center justify-center gap-2"
+    >
+      {loading ? 'Signing in...' : 'Login as Judge'}
+      {!loading && <ArrowRight className="w-4 h-4" />}
+    </button>
+  </div>
+)}
             {/* Tabs */}
             <div className="flex gap-1 p-1 bg-slate-100 dark:bg-[#0d0f14] rounded-xl mb-6">
               {(['login', 'signup'] as const).map(t => (

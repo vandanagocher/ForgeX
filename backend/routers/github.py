@@ -10,10 +10,26 @@ from ..schemas import GitHubConnectRequest, RepositoryResponse
 
 router = APIRouter(prefix="/api/github", tags=["github"])
 
+
 def _get_user_token(db: Session, user_id: int) -> Optional[str]:
-    settings = db.query(UserSettings).filter(UserSettings.user_id == user_id).first()
+    user = db.query(User).filter(User.id == user_id).first()
+
+    if user and user.is_demo:
+        return None
+
+    settings = db.query(UserSettings).filter(
+        UserSettings.user_id == user_id
+    ).first()
+
     return settings.github_token if settings else None
 
+
+def _block_demo_github_access(current_user: User):
+    if current_user.is_demo:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="GitHub account connections are disabled for the shared judge demo."
+        )
 @router.post("/validate-token")
 async def validate_github_token(
     request: dict,
@@ -23,6 +39,7 @@ async def validate_github_token(
     token = request.get("token", "").strip()
     if not token:
         raise HTTPException(status_code=400, detail="Token is required")
+    _block_demo_github_access(current_user)
     
     try:
         gh = GitHubService(token)
@@ -48,7 +65,7 @@ async def connect_github(
     token = request.get("token", "").strip()
     if not token:
         raise HTTPException(status_code=400, detail="GitHub token is required")
-    
+    _block_demo_github_access(current_user)
     try:
         gh = GitHubService(token)
         await gh.validate_token()
@@ -72,6 +89,7 @@ def disconnect_github(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    _block_demo_github_access(current_user)
     user_settings = db.query(UserSettings).filter(
         UserSettings.user_id == current_user.id
     ).first()
