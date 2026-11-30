@@ -42,6 +42,7 @@ export default function RepositoriesPage() {
   const [repos, setRepos] = useState<Repo[]>([]);
   const [loading, setLoading] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [isDemo, setIsDemo] = useState(false);
   const [token, setToken] = useState('');
   const [connecting, setConnecting] = useState(false);
   const [search, setSearch] = useState('');
@@ -65,6 +66,7 @@ export default function RepositoriesPage() {
     try {
       const { data } = await api.get('/api/github/status');
       setConnected(data.connected);
+      setIsDemo(data.is_demo === true);
       if (data.connected) fetchRepos();
     } catch {}
   };
@@ -176,6 +178,90 @@ export default function RepositoriesPage() {
   );
 
   if (!connected) {
+    if (isDemo) {
+  const demoRepos = [
+    {
+      name: 'sample-api',
+      fullName: 'forgex-demo/sample-api',
+      description: 'A sample Python REST API for demonstrating code analysis.',
+      language: 'Python',
+      stars: 24,
+      branch: 'main',
+    },
+    {
+      name: 'sample-frontend',
+      fullName: 'forgex-demo/sample-frontend',
+      description: 'A React and TypeScript frontend with sample review scenarios.',
+      language: 'TypeScript',
+      stars: 18,
+      branch: 'main',
+    },
+    {
+      name: 'payment-service',
+      fullName: 'forgex-demo/payment-service',
+      description: 'A sample Java payment service containing demo code issues.',
+      language: 'Java',
+      stars: 12,
+      branch: 'develop',
+    },
+  ];
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">Repositories</h1>
+          <p className="text-sm text-gray-500 mt-1">
+            Explore sample repositories and demonstrate ForgeX features.
+          </p>
+        </div>
+
+        <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-500 border border-amber-500/30">
+          SIMULATED DEMO DATA
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        {demoRepos.map((repo) => (
+          <div
+            key={repo.fullName}
+            className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-5 space-y-4"
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="font-semibold text-lg">{repo.name}</h3>
+                <p className="text-xs text-gray-500 mt-1">{repo.fullName}</p>
+              </div>
+
+              <span className="text-xs px-2 py-1 rounded-md bg-green-500/10 text-green-600">
+                Public
+              </span>
+            </div>
+
+            <p className="text-sm text-gray-500 min-h-10">
+              {repo.description}
+            </p>
+
+            <div className="flex items-center justify-between text-sm text-gray-500">
+              <span>{repo.language}</span>
+              <span>★ {repo.stars}</span>
+            </div>
+
+            <div className="pt-3 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-xs text-gray-500">
+              <span>Default branch: {repo.branch}</span>
+              <span className="text-amber-500 font-medium">Demo</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <p className="text-xs text-gray-500">
+        These repositories are fictional sample data for the Judge Demo.
+        They are not connected to GitHub.
+      </p>
+    </div>
+  );
+}
     return (
       <div className="p-6 max-w-2xl mx-auto">
         <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-6">Connect GitHub</h2>

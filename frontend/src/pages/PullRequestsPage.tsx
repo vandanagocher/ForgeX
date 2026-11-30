@@ -40,11 +40,17 @@ export default function PullRequestsPage() {
   const [result, setResult] = useState<PRAnalysisResult | null>(null);
   const [selectedPR, setSelectedPR] = useState<PR | null>(null);
   const [githubConnected, setGithubConnected] = useState(false);
+  const [isDemo, setIsDemo] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api.get('/api/github/status').then(({ data }) => setGithubConnected(data.connected)).catch(() => {});
-  }, []);
+  api.get('/api/github/status')
+    .then(({ data }) => {
+      setGithubConnected(data.connected);
+      setIsDemo(data.is_demo === true);
+    })
+    .catch(() => {});
+}, []);
 
   const fetchPRs = async () => {
     if (!repoName.trim()) return;
@@ -90,6 +96,155 @@ console.log('DEBUG repo:', repo);
       setAnalyzing(false);
     }
   };
+  if (isDemo) {
+  const demoPRs = [
+    {
+      number: 24,
+      title: 'Fix authentication token validation',
+      author: 'alex-dev',
+      state: 'open',
+      date: '2026-11-28',
+      files: 3,
+      additions: 42,
+      deletions: 12,
+      recommendation: 'Request Changes',
+      severity: 'High',
+      summary:
+        'The pull request improves authentication handling but contains a potential security issue in token validation.',
+      finding:
+        'Token expiration is not properly checked before accepting an authentication request.',
+      suggestion:
+        'Validate token expiration and reject expired tokens before granting access.',
+    },
+    {
+      number: 19,
+      title: 'Improve API error handling',
+      author: 'sarah-dev',
+      state: 'open',
+      date: '2026-11-26',
+      files: 2,
+      additions: 35,
+      deletions: 8,
+      recommendation: 'Comment',
+      severity: 'Medium',
+      summary:
+        'The changes improve API error handling. A few edge cases should be reviewed before merging.',
+      finding:
+        'Some API exceptions do not provide consistent error responses.',
+      suggestion:
+        'Use a consistent error response structure across API endpoints.',
+    },
+    {
+      number: 15,
+      title: 'Update database query optimization',
+      author: 'john-dev',
+      state: 'closed',
+      date: '2026-11-24',
+      files: 4,
+      additions: 67,
+      deletions: 21,
+      recommendation: 'Approve (Manual)',
+      severity: 'Low',
+      summary:
+        'The database query improvements reduce unnecessary operations and improve readability.',
+      finding:
+        'No major issues detected in the reviewed changes.',
+      suggestion:
+        'Consider adding performance tests to monitor query execution time.',
+    },
+  ];
+
+  return (
+    <div className="p-6 max-w-6xl mx-auto space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+            Pull Request Analysis
+          </h2>
+          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
+            Explore sample pull requests and automated code review results.
+          </p>
+        </div>
+
+        <span className="text-xs px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-500 border border-amber-500/20">
+          SIMULATED DEMO DATA
+        </span>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-5">
+        {demoPRs.map((pr) => (
+          <div key={pr.number} className="card space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-violet-500 font-mono text-sm">
+                #{pr.number}
+              </span>
+              <span className={`text-xs px-2.5 py-1 rounded-full ${
+                pr.state === 'open'
+                  ? 'bg-emerald-500/10 text-emerald-500'
+                  : 'bg-slate-500/10 text-slate-500'
+              }`}>
+                {pr.state}
+              </span>
+            </div>
+
+            <div>
+              <h3 className="font-semibold text-slate-900 dark:text-white">
+                {pr.title}
+              </h3>
+              <p className="text-xs text-slate-500 mt-1">
+                by {pr.author} · {pr.date}
+              </p>
+            </div>
+
+            <div className="flex gap-4 text-xs text-slate-500">
+              <span>{pr.files} files changed</span>
+              <span className="text-emerald-500">+{pr.additions}</span>
+              <span className="text-red-500">-{pr.deletions}</span>
+            </div>
+
+            <div className="border-t border-slate-200 dark:border-slate-700 pt-3 space-y-3">
+              <div>
+                <p className="text-xs text-slate-500 mb-1">ForgeX Recommendation</p>
+                <p className="text-sm font-semibold text-violet-500">
+                  {pr.recommendation}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-xs text-slate-500 mb-1">Review Summary</p>
+                <p className="text-sm text-slate-700 dark:text-slate-300">
+                  {pr.summary}
+                </p>
+              </div>
+
+              <div className="rounded-lg bg-slate-100 dark:bg-slate-800/60 p-3">
+                <p className="text-xs font-semibold text-amber-500 mb-1">
+                  {pr.severity} Finding
+                </p>
+                <p className="text-sm text-slate-700 dark:text-slate-300">
+                  {pr.finding}
+                </p>
+                <p className="text-xs text-slate-500 mt-2">
+                  <strong>Suggestion:</strong> {pr.suggestion}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs text-emerald-500">
+              <ShieldCheck className="w-4 h-4" />
+              Read-only analysis · No automatic merging
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <p className="text-xs text-slate-500">
+        These are fictional pull requests created for the Judge Demo.
+        No real GitHub repositories or pull requests are accessed.
+      </p>
+    </div>
+  );
+}
 
   if (!githubConnected) {
     return (
